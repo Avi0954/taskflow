@@ -23,8 +23,19 @@ app.use((req, res) => {
 });
 
 app.use((error, req, res, next) => {
+  if (error.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "Malformed JSON request body" });
+  }
+  if (error.type === "entity.too.large") {
+    return res.status(413).json({ message: "Request body is too large" });
+  }
+  if (error.name === "ValidationError" || error.name === "CastError") {
+    return res.status(400).json({ message: error.message });
+  }
+  if (error.code === 11000) {
+    return res.status(409).json({ message: "A record with this value already exists" });
+  }
   console.error(error);
-  if (error.name === "ValidationError") return res.status(400).json({ message: error.message });
   res.status(500).json({ message: "Internal server error" });
 });
 

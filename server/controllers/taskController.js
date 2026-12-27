@@ -1,26 +1,22 @@
 import mongoose from "mongoose";
 import Task from "../models/Task.js";
+import { validateTask, validateTaskFilters } from "../utils/validation.js";
 
 const priorities = ["Low", "Medium", "High"];
 const statuses = ["Pending", "In Progress", "Completed"];
 
-function validateTask(body, partial = false) {
-  if (!partial && !String(body.title || "").trim()) return "Title is required";
-  if (body.title !== undefined && (!String(body.title).trim() || String(body.title).length > 120)) return "Title must be between 1 and 120 characters";
-  if (body.description !== undefined && String(body.description).length > 1000) return "Description must be at most 1000 characters";
-  if (body.priority !== undefined && !priorities.includes(body.priority)) return "Invalid priority";
-  if (body.status !== undefined && !statuses.includes(body.status)) return "Invalid status";
-  if (body.dueDate && Number.isNaN(Date.parse(body.dueDate))) return "Invalid due date";
-  return null;
-}
-
 export async function listTasks(req, res, next) {
   try {
+    const validationError = validateTaskFilters(req.query);
+    if (validationError) return res.status(400).json({ message: validationError });
     const { search = "", status, priority } = req.query;
     const filter = { user: req.userId };
-    if (status && statuses.includes(status)) filter.status = status;
-    if (priority && priorities.includes(priority)) filter.priority = priority;
-    if (search) filter.title = { $regex: String(search).slice(0, 100), $options: "i" };
+    if (status) filter.status = status;
+    if (priority) filter.priority = priority;
+    if (search) {
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.title = { $regex: escapedSearch, $options: "i" };
+    }
     const tasks = await Task.find(filter).sort({ createdAt: -1 });
     res.json({ tasks });
   } catch (error) {
@@ -35,10 +31,10 @@ export async function createTask(req, res, next) {
     const task = await Task.create({
       user: req.userId,
       title: String(req.body.title).trim(),
-      description: req.body.description || "",
+      description: req.body.description ?? "",
       priority: req.body.priority || "Medium",
       status: req.body.status || "Pending",
-      dueDate: req.body.dueDate || null
+      dueDate: req.body.dueDate ?? null
     });
     res.status(201).json({ task });
   } catch (error) {

@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import { validateLogin, validateRegistration } from "../utils/validation.js";
 
 function createToken(userId) {
   return jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: "7d" });
@@ -8,13 +9,11 @@ function createToken(userId) {
 
 export async function register(req, res, next) {
   try {
-    const name = String(req.body.name || "").trim();
-    const email = String(req.body.email || "").trim().toLowerCase();
-    const password = String(req.body.password || "");
-
-    if (!name || !email || password.length < 8) {
-      return res.status(400).json({ message: "Name, valid email and password (at least 8 characters) are required" });
-    }
+    const validationError = validateRegistration(req.body);
+    if (validationError) return res.status(400).json({ message: validationError });
+    const name = req.body.name.trim();
+    const email = req.body.email.trim().toLowerCase();
+    const password = req.body.password;
 
     const existing = await User.findOne({ email });
     if (existing) return res.status(409).json({ message: "Email is already registered" });
@@ -34,8 +33,10 @@ export async function register(req, res, next) {
 
 export async function login(req, res, next) {
   try {
-    const email = String(req.body.email || "").trim().toLowerCase();
-    const password = String(req.body.password || "");
+    const validationError = validateLogin(req.body);
+    if (validationError) return res.status(400).json({ message: validationError });
+    const email = req.body.email.trim().toLowerCase();
+    const password = req.body.password;
     const user = await User.findOne({ email });
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
