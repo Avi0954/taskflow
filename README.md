@@ -1,19 +1,52 @@
 # TaskFlow — MERN Task Manager
 
-A beginner-friendly MERN assessment project. It includes user registration/login, JWT-protected task CRUD, priorities, due dates, status updates, search/filtering, and a responsive React interface.
+## 1. Project Overview & Features
 
-## 1. Requirements
+TaskFlow is a personal task-management web application built with React, Express, MongoDB, and Mongoose. It supports:
 
-Install:
-- Node.js LTS (includes npm)
-- VS Code
-- Git
-- MongoDB Atlas account (or local MongoDB)
+- User registration and login
+- JWT-protected sessions
+- Session restoration through `/api/auth/me`
+- Task creation and editing
+- Task deletion with browser confirmation
+- Task titles, descriptions, priorities, statuses, and optional due dates
+- Status updates from the task list
+- Search by title or description
+- Filtering by status and priority
+- Per-user task isolation
+- Task counts for all tasks, pending tasks, in-progress tasks, and completed tasks
+- API health reporting with database connection state
 
-Install the Code0 VS Code extension requested by Frigga Cloud:
-https://marketplace.visualstudio.com/items?itemName=frigga.code0
+## 2. Tech Stack & Folder Structure
 
-## 2. Project structure
+### Tech stack
+
+**Frontend**
+
+- React 18
+- React DOM 18
+- Axios
+- Vite
+- Vanilla CSS
+
+**Backend**
+
+- Node.js
+- Express 4
+- Mongoose 8
+- MongoDB
+- JSON Web Tokens
+- bcryptjs
+- CORS
+- dotenv
+
+**Automated testing**
+
+- Vitest
+- Supertest
+- `mongodb-memory-server`
+
+### Folder structure
 
 ```text
 taskflow/
@@ -27,210 +60,242 @@ taskflow/
 │   ├── index.html
 │   └── package.json
 ├── server/
-│   ├── config/db.js
-│   ├── controllers/authController.js
-│   ├── controllers/taskController.js
-│   ├── middleware/auth.js
-│   ├── models/Task.js
-│   ├── models/User.js
-│   ├── routes/authRoutes.js
-│   ├── routes/taskRoutes.js
+│   ├── config/
+│   │   └── db.js
+│   ├── controllers/
+│   │   ├── authController.js
+│   │   └── taskController.js
+│   ├── middleware/
+│   │   └── auth.js
+│   ├── models/
+│   │   ├── Task.js
+│   │   └── User.js
+│   ├── routes/
+│   │   ├── authRoutes.js
+│   │   └── taskRoutes.js
+│   ├── tests/
+│   │   └── api.test.js
+│   ├── utils/
+│   │   └── validation.js
 │   ├── .env.example
 │   ├── package.json
+│   ├── package-lock.json
 │   └── server.js
 ├── .gitignore
 └── README.md
 ```
 
-## 3. Part 1 — Extract and open
+## 3. Architecture & Request Flow
 
-1. Extract `taskflow-mern-starter.zip`.
-2. Open the extracted `taskflow` folder in VS Code.
-3. Open Terminal → New Terminal.
-4. Run `git init` if you want to start version control locally.
+The React application in `client/` sends HTTP requests through the Axios instance in `client/src/api.js`. By default, the instance uses `http://localhost:5000/api`; `VITE_API_URL` can override that base URL.
 
-## 4. Part 2 — Configure MongoDB
+The Express application in `server/server.js` exposes the API under `/api`, applies JSON request parsing and CORS, mounts authentication routes under `/api/auth`, and mounts task routes under `/api/tasks`.
 
-1. Sign in to MongoDB Atlas: https://www.mongodb.com/atlas/database
-2. Create a free database deployment.
-3. Create a database user and password.
-4. In Network Access, allow your development IP address.
-5. Open Connect → Drivers and copy the Node.js connection string.
-6. Replace `<password>` with your database user's password and add the database name `taskflow` before the query string.
+A typical authenticated request follows this flow:
 
-Example format:
+1. React reads the stored JWT from `localStorage` under `taskflow_token`.
+2. Axios adds `Authorization: Bearer <token>` to the request.
+3. Express applies `requireAuth` in `server/middleware/auth.js`.
+4. The middleware verifies the JWT with `JWT_SECRET`, validates the user ID, and confirms that the referenced user still exists.
+5. The route controller performs validation and calls Mongoose.
+6. Mongoose reads or writes `User` or `Task` documents in MongoDB.
+7. Express returns JSON; React updates local state or displays the API error message.
 
-`mongodb+srv://USERNAME:PASSWORD@CLUSTER.mongodb.net/taskflow?retryWrites=true&w=majority`
+Task operations are scoped to `req.userId`, so list, update, and delete queries include the authenticated user's MongoDB `_id`.
 
-Do not share your connection string or commit it to GitHub.
+## 4. Local Setup & Installation
 
-## 5. Part 3 — Configure backend
+### Prerequisites
 
-Open a terminal in the project root and run:
+- Node.js with npm
+- MongoDB, either local or hosted
+- Two terminal windows or terminal tabs
+
+The repository uses ES modules in both packages.
+
+### Install dependencies
+
+From the repository root:
 
 ```bash
 cd server
 npm install
 ```
 
-Copy `.env.example` to `.env` and fill in your own values:
-
-```env
-PORT=5000
-MONGO_URI=mongodb+srv://YOUR_USER:YOUR_PASSWORD@YOUR_CLUSTER.mongodb.net/taskflow?retryWrites=true&w=majority
-JWT_SECRET=replace_this_with_a_long_random_secret
-CLIENT_URL=http://localhost:5173
-```
-
-Start the backend:
+Then install the frontend dependencies:
 
 ```bash
-npm run dev
-```
-
-Open `http://localhost:5000/api/health`. You should receive a JSON response showing the API is running and database status.
-
-## 6. Part 4 — Configure frontend
-
-Open a second VS Code terminal at the project root:
-
-```bash
-cd client
+cd ../client
 npm install
 ```
 
-Copy `client/.env.example` to `client/.env`:
+### Server environment variables
+
+Create `server/.env` from `server/.env.example`:
+
+```env
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/taskflow
+JWT_SECRET=replace_with_a_long_random_secret
+CLIENT_URL=http://localhost:5173
+```
+
+- `PORT`: Express listening port.
+- `MONGO_URI`: MongoDB connection string.
+- `JWT_SECRET`: Secret used to sign and verify JWTs.
+- `CLIENT_URL`: Allowed frontend origin for CORS.
+
+Do not commit real credentials or use a real secret in documentation.
+
+### Client environment variables
+
+Create `client/.env` from `client/.env.example`:
 
 ```env
 VITE_API_URL=http://localhost:5000/api
 ```
 
-Start React:
+## 5. Running the Application
+
+Start the backend from the repository root:
 
 ```bash
+cd server
 npm run dev
 ```
 
-Open the local URL printed by Vite, normally `http://localhost:5173`.
+The development command starts `server/server.js` with Nodemon. The backend default URL is `http://localhost:5000`.
 
-Keep both terminals running.
-
-## 7. Part 5 — Test the application manually
-
-1. Register a new account.
-2. Log out and log back in.
-3. Create a task with a title, description, priority and due date.
-4. Change its status.
-5. Search for the task by title.
-6. Filter by status and priority.
-7. Edit the task.
-8. Delete the task.
-9. Register a second account and confirm it cannot see the first user's tasks.
-
-If something fails, inspect the browser console and the backend terminal. Check that MongoDB is connected and both `.env` files are correct.
-
-## 8. Part 6 — Use Code0 and document real work
-
-Use Code0 during development. Do not claim it performed work unless you actually used it. Save the prompts and note what you verified yourself.
-
-Suggested activities:
-1. Ask Code0 to explain the folder structure and request flow. Verify that the explanation matches the files.
-2. Ask Code0 to review the authentication flow for security issues. Independently inspect password hashing, JWT verification and protected routes.
-3. Ask Code0 to review task validation and ownership checks. Test invalid inputs and cross-user access.
-4. Ask Code0 to diagnose a real bug you encounter. Record the bug, root cause and retest.
-5. Ask Code0 to suggest additional tests. Run the tests and report the actual results.
-
-Example prompt:
-
-> Review this TaskFlow MERN codebase. Explain the request flow for creating a task, from the React form through Axios, Express route, authentication middleware, controller and Mongoose model. Identify any validation or authorization gaps. Do not modify files until you explain the findings.
-
-## 9. Part 7 — Add automated tests
-
-This starter includes manual test steps but does not include a complete automated test suite. Add automated tests before submission.
-
-Suggested approach:
-- Backend: Vitest or Jest + Supertest.
-- Use a separate test database, never production data.
-- Cover registration, login, unauthorized requests, task CRUD, invalid input and user ownership.
-- Run tests and include the real command and result in the README.
-
-Ask Code0:
-
-> Add automated API tests for the existing Express authentication and task routes using Vitest and Supertest. Use an isolated test database. Cover successful and failed registration/login, missing token, task creation, task update, task deletion, invalid task data and preventing one user from accessing another user's tasks. First inspect the existing code and propose the test setup. Do not claim tests pass until they have been run.
-
-## 10. Part 8 — GitHub
-
-1. Create a **public** repository named `taskflow-mern`.
-2. In the project root, check `.gitignore` includes `.env`, `node_modules` and build output.
-3. Run:
+Start the frontend in a second terminal:
 
 ```bash
-git add .
-git commit -m "Initial TaskFlow MERN application"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/taskflow-mern.git
-git push -u origin main
+cd client
+npm run dev
 ```
 
-Never commit `.env` files or secrets. Check the GitHub repository after pushing.
+Vite prints the local frontend URL, normally `http://localhost:5173`.
 
-## 11. Part 9 — Deployment
+For a production frontend build:
 
-### Backend on Render
-1. Push the project to GitHub.
-2. Create a new Render Web Service and select the repository.
-3. Set Root Directory to `server`.
-4. Build Command: `npm install`
-5. Start Command: `npm start`
-6. Add `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL` and `PORT` as environment variables. Use your deployed frontend URL for `CLIENT_URL`. Render may provide its own port; the server reads `process.env.PORT`.
+```bash
+cd client
+npm run build
+```
 
-### Frontend on Vercel
-1. Import the same GitHub repository into Vercel.
-2. Set Root Directory to `client`.
-3. Build Command: `npm run build`
-4. Output Directory: `dist`
-5. Add `VITE_API_URL` with your deployed backend URL plus `/api`, for example `https://YOUR-SERVICE.onrender.com/api`.
-6. Deploy and test registration, login and task CRUD on the live site.
+For the backend without Nodemon:
 
-After deployment, make sure MongoDB Atlas Network Access allows the backend host to connect. For a quick assessment deployment you may temporarily allow `0.0.0.0/0`, but use a strong database password and remove broad access when possible.
+```bash
+cd server
+npm start
+```
 
-## 12. Part 10 — Final submission checklist
+## 6. API Endpoints
 
-- [ ] App runs locally with separate frontend and backend terminals.
-- [ ] Registration and login work.
-- [ ] Tasks are saved in MongoDB.
-- [ ] Users cannot access each other's tasks.
-- [ ] Create, read, update and delete work.
-- [ ] Search and filters work.
-- [ ] Validation and error states work.
-- [ ] Automated tests have been added and run.
-- [ ] No secrets are committed.
-- [ ] README contains screenshots and accurate setup instructions.
-- [ ] Code0 activities describe real prompts, assistance and independent verification.
-- [ ] Public GitHub repository link works.
-- [ ] Deployed demo works, if deployment is included.
+Base API URL: `/api`
 
-## API overview
+| Method | Endpoint | Auth Required | Description |
+|---|---|---|---|
+| GET | `/api/health` | No | Reports API status and the current MongoDB connection state |
+| POST | `/api/auth/register` | No | Creates a user and returns a JWT plus public user details |
+| POST | `/api/auth/login` | No | Authenticates credentials and returns a JWT plus public user details |
+| GET | `/api/auth/me` | Yes | Returns the authenticated user's profile |
+| GET | `/api/tasks` | Yes | Lists the authenticated user's tasks; supports `status`, `priority`, and `search` query parameters |
+| POST | `/api/tasks` | Yes | Creates a task owned by the authenticated user |
+| PUT | `/api/tasks/:id` | Yes | Updates an owned task |
+| DELETE | `/api/tasks/:id` | Yes | Deletes an owned task |
 
-Base URL: `/api`
+Protected routes expect:
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/auth/register` | Create account |
-| POST | `/auth/login` | Login |
-| GET | `/auth/me` | Get current user |
-| GET | `/tasks` | List current user's tasks |
-| POST | `/tasks` | Create task |
-| PUT | `/tasks/:id` | Update task |
-| DELETE | `/tasks/:id` | Delete task |
-| GET | `/health` | API and database health |
+```http
+Authorization: Bearer <JWT>
+```
 
-Authenticated task routes require `Authorization: Bearer YOUR_TOKEN`.
+Unknown routes return `404` with `{"message":"Route not found"}`. Malformed JSON, invalid JSON values, validation failures, duplicate records, and server errors are handled by the Express error middleware.
 
-## Known limitations to address before submission
+## 7. Running Automated Tests
 
-- This is an assessment starter, not a production-hardened service.
-- JWT is stored in browser localStorage for simplicity; explain the trade-off and consider a secure httpOnly cookie design if you have time and understand it.
-- Automated tests, pagination, password reset, email verification and role-based access are not included.
-- Add screenshots after running the application.
-- Do not describe simulated or unimplemented features as completed.
+The backend test suite uses Vitest, Supertest, and an isolated `mongodb-memory-server` instance. From the repository root:
+
+```bash
+cd server
+npm test
+```
+
+This runs `vitest run`.
+
+The suite in `server/tests/api.test.js` covers:
+
+- Successful registration and JWT issuance
+- Missing registration fields and malformed email addresses
+- Duplicate email registration
+- Login success and invalid credentials
+- Malformed JSON
+- Authentication requirement for task routes
+- Maximum task title and description lengths
+- Task creation, listing, update, and deletion
+- Invalid task fields and malformed task IDs
+- Cross-user task isolation
+- Rejection of tokens whose user has been deleted
+
+The suite does not currently require a separate external MongoDB instance because it creates an in-memory MongoDB server for testing.
+
+## 8. Screenshots
+
+### Application UI
+
+![TaskFlow dashboard](./screenshots/dashboard.png)
+
+![TaskFlow registration and login](./screenshots/auth.png)
+
+![Task creation and editing](./screenshots/task-form.png)
+
+### API Testing
+
+![Thunder Client validation test](./screenshots/api-test-thunder-client.png)
+
+### AI-Assisted Development (Code0) Conversations
+
+#### Architecture Explanation
+
+![Code0 architecture explanation - frontend to Express](./screenshots/code0-architecture-1.png)
+
+![Code0 architecture explanation - JWT authentication flow](./screenshots/code0-architecture-2.png)
+
+![Code0 architecture explanation - routes and controllers](./screenshots/code0-architecture-3.png)
+
+![Code0 architecture explanation - Mongoose and MongoDB](./screenshots/code0-architecture-4.png)
+
+#### API Validation & Automated Testing Plans
+
+![Code0 API validation prompt](./screenshots/code0-validation-prompt.png)
+
+![Code0 API validation plan](./screenshots/code0-validation-plan.png)
+
+![Code0 Vitest and Supertest plan](./screenshots/code0-tests-plan.png)
+
+#### Test Runs & Security Review
+
+![Code0 Vitest suite passing 9 tests](./screenshots/code0-tests-passed-9.png)
+
+![Code0 security review and Vitest suite passing 11 tests](./screenshots/code0-security-review-tests-11.png)
+
+## 9. Known Limitations
+
+- JWTs are stored in browser `localStorage`, so they are vulnerable to theft through client-side script execution.
+- There is no password reset, email verification, refresh-token rotation, or role-based authorization.
+- The task list has no server-side pagination.
+- Search and filters are implemented only against the loaded task list on the frontend and basic title/status/priority filters on the API.
+- No automated client-side test suite is configured.
+- CORS is configured for one `CLIENT_URL` origin.
+- The server is not production-hardened with rate limiting, security headers, or a CSRF protection strategy.
+- No deployment configuration or deployment scripts are stored in the repository.
+
+## 10. AI-Assisted Development (Code0) Log
+
+| Task | How Code0 Helped | What I Independently Verified | Outcome |
+|---|---|---|---|
+| Architecture understanding | Reviewed the React/Axios, Express route, middleware, controller, Mongoose, and MongoDB structure and request flow. | Independently inspected `client/src/App.jsx`, `client/src/api.js`, `server/server.js`, route/controller/model files, and this README. | Verified that the README architecture description matches the checked source files. |
+| Backend API validation & error handling | Identified configuration, password, due-date, malformed JSON, and deleted-user session edge cases and applied small source fixes. | Independently ran `cd server && npm test`; the Vitest suite passed with 11 tests. Independently inspected the validation and authentication changes. | Backend validation and API edge handling were updated and covered by automated tests. |
+| Automated API tests (Vitest + Supertest) | Added focused tests for password limits, invalid due dates, malformed JSON, and deleted-user tokens. | Independently ran the exact command `cd server && npm test` and reviewed `server/tests/api.test.js`. | The suite was run successfully;  may be added here if the test result changes in a later environment. |
+| Frontend UX improvements | Identified stale task-load and session-state edge cases and applied minimal React state-handling fixes. | Independently ran `cd client && npm run build`; the Vite production build completed. | The build was verified; visual testing and browser interaction remain . |
+| Code review / bug fixes | Reviewed the complete project for security, code quality, error handling, and edge cases; applied minimal fixes to the identified areas. | Independently ran the backend test command and frontend build command. | Automated verification passed; the final repository diff and deployment behavior should be reviewed with . |
