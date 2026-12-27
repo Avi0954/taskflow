@@ -2,6 +2,23 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const priorities = ["Low", "Medium", "High"];
 const statuses = ["Pending", "In Progress", "Completed"];
 
+function isValidDueDate(value) {
+  if (typeof value !== "string") return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day;
+}
+
+function isPasswordLengthValid(password) {
+  return Buffer.byteLength(password, "utf8") <= 72;
+}
+
 export function isRequestObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -15,6 +32,7 @@ export function validateRegistration(body) {
   if (email.length > 254 || !emailPattern.test(email)) return "A valid email is required";
   if (typeof body.password !== "string" || !body.password) return "Password is required";
   if (body.password.length < 8) return "Password must be at least 8 characters";
+  if (!isPasswordLengthValid(body.password)) return "Password must be at most 72 bytes";
   return null;
 }
 
@@ -24,6 +42,7 @@ export function validateLogin(body) {
   const email = body.email.trim();
   if (email.length > 254 || !emailPattern.test(email)) return "A valid email is required";
   if (typeof body.password !== "string" || !body.password) return "Password is required";
+  if (!isPasswordLengthValid(body.password)) return "Password must be at most 72 bytes";
   return null;
 }
 
@@ -48,7 +67,7 @@ export function validateTask(body, partial = false) {
   if (body.priority !== undefined && !priorities.includes(body.priority)) return "Invalid priority";
   if (body.status !== undefined && !statuses.includes(body.status)) return "Invalid status";
   if (body.dueDate !== undefined && body.dueDate !== null &&
-      (typeof body.dueDate !== "string" || !body.dueDate.trim() || Number.isNaN(Date.parse(body.dueDate)))) {
+      (typeof body.dueDate !== "string" || !isValidDueDate(body.dueDate.trim()))) {
     return "Invalid due date";
   }
   return null;

@@ -28,6 +28,7 @@ export default function App() {
   const authLock = useRef(false);
   const taskLock = useRef(false);
   const taskActionLock = useRef(false);
+  const taskLoadRequest = useRef(0);
 
   const visibleTasks = useMemo(() => tasks.filter((task) => {
     const matchesSearch = `${task.title} ${task.description}`.toLowerCase().includes(search.toLowerCase());
@@ -44,12 +45,21 @@ export default function App() {
   }), [tasks]);
 
   async function loadTasks() {
+    const requestId = ++taskLoadRequest.current;
     setTasksLoading(true);
     try {
       const response = await api.get("/tasks");
-      setTasks(response.data.tasks);
+      if (requestId === taskLoadRequest.current) {
+        setTasks(response.data.tasks);
+      }
+    } catch (err) {
+      if (requestId === taskLoadRequest.current) {
+        setError(apiErrorMessage(err, "Could not load tasks"));
+      }
     } finally {
-      setTasksLoading(false);
+      if (requestId === taskLoadRequest.current) {
+        setTasksLoading(false);
+      }
     }
   }
 
@@ -65,9 +75,10 @@ export default function App() {
         setUser(response.data.user);
         await loadTasks();
       } catch (err) {
-        if (err.response?.status === 401) {
+        if (err.response?.status === 401 || err.response?.status === 404) {
           localStorage.removeItem("taskflow_token");
           setUser(null);
+          setTasks([]);
         }
         setError(apiErrorMessage(err, "Could not connect to the server"));
       } finally {
@@ -98,9 +109,11 @@ export default function App() {
   }
 
   function logout() {
+    taskLoadRequest.current += 1;
     localStorage.removeItem("taskflow_token");
     setUser(null);
     setTasks([]);
+    setTasksLoading(false);
     setForm(blankForm);
   }
 

@@ -1,7 +1,8 @@
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
+import User from "../models/User.js";
 
-export function requireAuth(req, res, next) {
+export async function requireAuth(req, res, next) {
   const header = req.headers.authorization;
   const token = header?.startsWith("Bearer ") ? header.slice(7) : null;
 
@@ -15,8 +16,17 @@ export function requireAuth(req, res, next) {
       return res.status(401).json({ message: "Invalid or expired token" });
     }
     req.userId = payload.userId;
-    next();
   } catch {
     return res.status(401).json({ message: "Invalid or expired token" });
+  }
+
+  try {
+    const user = await User.findById(req.userId).select("_id");
+    if (!user) {
+      return res.status(401).json({ message: "Invalid or expired token" });
+    }
+    next();
+  } catch (error) {
+    next(error);
   }
 }

@@ -6,7 +6,16 @@ const taskSchema = new mongoose.Schema({
   description: { type: String, trim: true, maxlength: 1000, default: "" },
   priority: { type: String, enum: ["Low", "Medium", "High"], default: "Medium" },
   status: { type: String, enum: ["Pending", "In Progress", "Completed"], default: "Pending" },
-  dueDate: { type: Date, default: null }
+  dueDate: {
+    type: Date,
+    default: null,
+    validate: {
+      validator(value) {
+        return value == null || !Number.isNaN(value.getTime());
+      },
+      message: "Invalid due date"
+    }
+  }
 }, { timestamps: true });
 
 export default mongoose.model("Task", taskSchema);

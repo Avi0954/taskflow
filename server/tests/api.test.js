@@ -62,10 +62,16 @@ describe("authentication API", () => {
       email: "short-password@example.com",
       password: "short"
     });
+    const tooLongPassword = await request(app).post("/api/auth/register").send({
+      name: "Test User",
+      email: "long-password@example.com",
+      password: "a".repeat(73)
+    });
 
     expect(missing.status).toBe(400);
     expect(invalidEmail.status).toBe(400);
     expect(invalidPassword.status).toBe(400);
+    expect(tooLongPassword.status).toBe(400);
   });
 
   it("rejects duplicate email registration", async () => {
@@ -93,6 +99,15 @@ describe("authentication API", () => {
     expect(valid.status).toBe(200);
     expect(valid.body.token).toEqual(expect.any(String));
     expect(invalid.status).toBe(401);
+  });
+
+  it("rejects malformed JSON request bodies", async () => {
+    const response = await request(app)
+      .post("/api/auth/login")
+      .set("Content-Type", "application/json")
+      .send("{");
+
+    expect(response.status).toBe(400);
   });
 });
 
@@ -148,7 +163,9 @@ describe("task API", () => {
       { title: "T".repeat(121) },
       { title: "Valid title", description: "x".repeat(1001) },
       { title: "Valid title", priority: "Urgent" },
-      { title: "Valid title", status: "Blocked" }
+      { title: "Valid title", status: "Blocked" },
+      { title: "Valid title", dueDate: "2026-02-30" },
+      { title: "Valid title", dueDate: "February 10, 2026" }
     ];
     const responses = await Promise.all(
       invalidTasks.map((task) => request(app).post("/api/tasks").set(auth).send(task))
@@ -176,5 +193,16 @@ describe("task API", () => {
     expect(update.status).toBe(404);
     expect(deletion.status).toBe(404);
     expect(ownerList.body.tasks[0].title).toBe("Private task");
+  });
+
+  it("rejects a token after its user has been deleted", async () => {
+    const account = await registerUser();
+    await User.findByIdAndDelete(account.user.id);
+
+    const response = await request(app)
+      .get("/api/tasks")
+      .set({ Authorization: `Bearer ${account.token}` });
+
+    expect(response.status).toBe(401);
   });
 });
