@@ -75,3 +75,42 @@ footer{text-align:center;color:#a0a5ad;font-size:11px;padding:30px}
 footer span{padding:0 5px}
 @media(max-width:850px){.content-grid{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.app-shell{padding:0 16px}.auth-card{padding:26px}.topbar{height:62px}.user-area .muted{display:none}.page-heading{padding:30px 0 20px}.page-heading h1{font-size:26px}.task-toolbar{align-items:stretch;flex-direction:column}.search{max-width:none}.task-card{flex-direction:column}.task-actions{justify-content:flex-start}.two-fields{grid-template-columns:1fr}}
+
+button:disabled,select:disabled{cursor:not-allowed;opacity:.58}
+button:focus-visible{outline:3px solid #7b8494;outline-offset:2px}
+input[aria-invalid="true"]{border-color:#d16a61}
+.loading-screen{min-height:100vh;display:grid;place-items:center;padding:24px;color:#858b96;font-size:13px}
+.loading-spinner{width:24px;height:24px;border:2px solid #e8eaee;border-top-color:#20242c;border-radius:50%;margin:0 auto 14px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.task-section,.panel,.task-card,.task-main{min-width:0}
+.task-title-row h3,.task-description{overflow-wrap:anywhere}
+.task-meta{flex-wrap:wrap}
+.empty .text-button{margin-top:12px}
+
+@media(max-width:560px){
+  .app-shell{padding:0 14px}
+  .panel,.task-section{padding:16px}
+  .stats-grid{gap:10px}
+  .stat-card{padding:14px}
+  .stat-card strong{font-size:24px}
+  .task-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .task-actions select{grid-column:1/-1;width:100%;max-width:none;min-height:40px}
+  .task-actions .text-button{min-height:40px;padding:8px}
+  .filters select{max-width:none;min-width:0;flex:1}
+  .filters{gap:8px}
+  .task-meta{align-items:flex-start}
+}
+
+@media(max-width:360px){
+  .app-shell{padding:0 10px}
+  .panel,.task-section{padding:13px}
+  .stats-grid{gap:8px}
+  .stat-card{padding:12px}
+  .user-area{gap:6px}
+  .user-area .secondary{padding:9px}
+  .brand{gap:7px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
